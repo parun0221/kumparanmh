@@ -60,12 +60,12 @@ services:
 
   migrate:
     image: migrate/migrate:v4.17.1
-    container_name: articlesvc-migrate
+    container_name: article-migrate
     volumes:
       - ./migrations:/migrations
     command:
       - "-path=/migrations"
-      - "-database=postgres://article:article@postgres:5436/article?sslmode=disable"
+      - "-database=postgres://article:article@postgres:5432/article?sslmode=disable"
       - "up"
     depends_on:
       postgres:
@@ -75,10 +75,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: articlesvc-api
+    container_name: article-api
     environment:
       APP_PORT: "8080"
-      DATABASE_URL: postgres://article:article@postgres:5436/article?sslmode=disable
+      DATABASE_URL: postgres://article:article@postgres:5432/article?sslmode=disable
       REDIS_ADDR: redis:6379
       OPENSEARCH_URL: http://opensearch:9200
     ports:
