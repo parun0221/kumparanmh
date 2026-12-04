@@ -32,7 +32,7 @@ func TestListArticles_FirstPage(t *testing.T) {
 		WithArgs(10).
 		WillReturnRows(rows)
 
-	articles, err := repo.ListArticles(context.Background(), 10, time.Time{}, 0)
+	articles, err := repo.ListArticles(context.Background(), ListParams{Limit: 10})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestListArticles_WithPagination(t *testing.T) {
 		WithArgs(now, int64(5), 10).
 		WillReturnRows(rows)
 
-	articles, err := repo.ListArticles(context.Background(), 10, now, 5)
+	articles, err := repo.ListArticles(context.Background(), ListParams{Limit: 10, LastCreatedAt: now, LastID: 5})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -72,6 +72,26 @@ func TestListArticles_WithPagination(t *testing.T) {
 	}
 	if articles[0].ID != 3 {
 		t.Errorf("expected article ID 3, got %d", articles[0].ID)
+	}
+
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unfulfilled expectations: %v", err)
+	}
+}
+
+func TestListArticles_WithAuthorAndKeyword(t *testing.T) {
+	repo, mock, db := newMockRepo(t)
+	defer db.Close()
+
+	rows := sqlmock.NewRows([]string{"id", "author_id", "title", "body", "created_at", "updated_at"})
+
+	mock.ExpectQuery(`SELECT id, author_id, title, body, created_at, updated_at FROM articles WHERE author_id IN \(\$1, \$2\) AND \(title ILIKE \$3 OR body ILIKE \$3\) ORDER BY created_at DESC, id DESC LIMIT \$4`).
+		WithArgs(int64(1), int64(2), "%x%", 10).
+		WillReturnRows(rows)
+
+	_, err := repo.ListArticles(context.Background(), ListParams{Limit: 10, AuthorIDs: []int64{1, 2}, Keyword: "x"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
 	}
 
 	if err := mock.ExpectationsWereMet(); err != nil {
@@ -90,7 +110,7 @@ func TestListArticles_InvalidLimitDefaultsTo10(t *testing.T) {
 		WithArgs(10).
 		WillReturnRows(rows)
 
-	_, err := repo.ListArticles(context.Background(), 0, time.Time{}, 0)
+	_, err := repo.ListArticles(context.Background(), ListParams{Limit: 0})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -100,7 +120,7 @@ func TestListArticles_InvalidLimitDefaultsTo10(t *testing.T) {
 		WithArgs(10).
 		WillReturnRows(rows)
 
-	_, err = repo.ListArticles(context.Background(), 200, time.Time{}, 0)
+	_, err = repo.ListArticles(context.Background(), ListParams{Limit: 200})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -116,9 +136,32 @@ func TestListArticles_DBError(t *testing.T) {
 
 	mock.ExpectQuery(`SELECT`).WillReturnError(sql.ErrConnDone)
 
-	_, err := repo.ListArticles(context.Background(), 10, time.Time{}, 0)
+	_, err := repo.ListArticles(context.Background(), ListParams{Limit: 10})
 	if err == nil {
 		t.Fatal("expected error, got nil")
+	}
+
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unfulfilled expectations: %v", err)
+	}
+}
+
+func TestAuthorIDsByName(t *testing.T) {
+	repo, mock, db := newMockRepo(t)
+	defer db.Close()
+
+	rows := sqlmock.NewRows([]string{"id"}).AddRow(int64(1)).AddRow(int64(2))
+
+	mock.ExpectQuery(`SELECT id FROM authors WHERE lower\(name\) = lower\(\$1\) ORDER BY id`).
+		WithArgs("Author 0").
+		WillReturnRows(rows)
+
+	ids, err := repo.AuthorIDsByName(context.Background(), "Author 0")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(ids) != 2 || ids[0] != 1 || ids[1] != 2 {
+		t.Errorf("expected [1 2], got %v", ids)
 	}
 
 	if err := mock.ExpectationsWereMet(); err != nil {

@@ -12,7 +12,8 @@ var (
 )
 
 type ArticleRepository interface {
-	ListArticles(ctx context.Context, limit int, lastCreatedAt time.Time, lastID int64) ([]*Article, error)
+	ListArticles(ctx context.Context, p ListParams) ([]*Article, error)
+	AuthorIDsByName(ctx context.Context, name string) ([]int64, error)
 	GetArticle(ctx context.Context, id int64) (*Article, error)
 	CreateArticle(ctx context.Context, a *Article) error
 	UpdateArticle(ctx context.Context, a *Article) error
@@ -26,11 +27,37 @@ func NewService(repo ArticleRepository) *Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) ListArticles(ctx context.Context, limit int, lastCreatedAt time.Time, lastID int64) ([]*Article, error) {
-	if limit <= 0 {
-		limit = 10
+// ListArticlesParams are the HTTP-level inputs: an optional author name
+// (not unique — fans out to all matching author ids) and a keyword.
+type ListArticlesParams struct {
+	Limit         int
+	LastCreatedAt time.Time
+	LastID        int64
+	Author        string
+	Keyword       string
+}
+
+func (s *Service) ListArticles(ctx context.Context, p ListArticlesParams) ([]*Article, error) {
+	var authorIDs []int64
+	if p.Author != "" {
+		ids, err := s.repo.AuthorIDsByName(ctx, p.Author)
+		if err != nil {
+			return nil, err
+		}
+		// Name matched no author: skip the articles query entirely.
+		if len(ids) == 0 {
+			return []*Article{}, nil
+		}
+		authorIDs = ids
 	}
-	return s.repo.ListArticles(ctx, limit, lastCreatedAt, lastID)
+
+	return s.repo.ListArticles(ctx, ListParams{
+		Limit:         p.Limit,
+		LastCreatedAt: p.LastCreatedAt,
+		LastID:        p.LastID,
+		AuthorIDs:     authorIDs,
+		Keyword:       p.Keyword,
+	})
 }
 
 func (s *Service) GetArticle(ctx context.Context, id int64) (*Article, error) {
