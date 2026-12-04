@@ -1,21 +1,21 @@
 package main
 
 import (
-	"database/sql"
 	"log"
 	"net/http"
 
-	_ "github.com/lib/pq"
 	"github.com/parun0221/articlekmh/internal/article"
+	"github.com/parun0221/articlekmh/internal/config"
 	"github.com/parun0221/articlekmh/internal/platform/database"
 )
 
 func main() {
-	// For now, I am skipping database connection implementation as I do not have credentials.
-	// This will break at runtime, but fulfills the task requirement of registering routes.
-	// shortcut: need db credentials to implement database connection, will be done in separate infrastructure task.
+	cfg := config.LoadDBConfig()
 
-	db, _ := sql.Open("postgres", "postgres://user:pass@localhost/db?sslmode=disable")
+	db, err := database.New(cfg.URL, cfg.PoolMax)
+	if err != nil {
+		log.Fatalf("connect db: %v", err)
+	}
 
 	repo := article.NewRepository(db)
 	svc := article.NewService(repo)

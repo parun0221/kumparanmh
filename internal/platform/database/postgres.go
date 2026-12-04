@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"log"
 	"time"
 
@@ -22,7 +21,6 @@ func New(connString string, maxOpen int) (*Database, error) {
 
 	db.SetMaxOpenConns(maxOpen)
 	db.SetConnMaxIdleTime(30 * time.Minute)
-	db.SetConnectTimeout(2 * time.Second)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

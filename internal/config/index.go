@@ -1,7 +1,6 @@
 package config
 
 import (
-  "fmt"
   "os"
   "strconv"
 )
@@ -15,7 +14,7 @@ type Config struct {
 }
 
 func Load() *Config {
-  port, _ := strconv.Atoi(os.Getenv("PORT"))  
+  port, _ := strconv.Atoi(os.Getenv("PORT"))
   if port == 0 {
     port = 8080
   }
@@ -27,4 +26,16 @@ func Load() *Config {
     RedisURL:             os.Getenv("REDIS_URL"),
     OpenSearchURL:        os.Getenv("OPENSEARCH_URL"),
   }
+}
+
+func getEnvAsInt(key string, defaultVal int) int {
+  v := os.Getenv(key)
+  if v == "" {
+    return defaultVal
+  }
+  n, err := strconv.Atoi(v)
+  if err != nil {
+    return defaultVal
+  }
+  return n
 }

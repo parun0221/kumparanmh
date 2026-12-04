@@ -1,0 +1,1 @@
+d:\DEV\0.JOB\4.kumparan-mh\Backend_Assessment_2026.md, lakukan test lewat docker, sudah sampai mana progress saat ini dan apa rencana berikutnya

@@ -13,7 +13,7 @@ type DBConfig struct {
 
 func LoadDBConfig() DBConfig {
 	return DBConfig{
-		URL:                getEnv("DATABASE_URL", "postgres://article:article@localhost:5432/article?sslmode=disable"),
+		URL:                getEnv("DATABASE_URL", "postgres://article:article@localhost:5436/article?sslmode=disable"),
 		PoolMax:            getEnvInt("DB_POOL_MAX", 20),
 		StatementTimeoutMs: getEnvInt("DB_STATEMENT_TIMEOUT_MS", 5000),
 	}
